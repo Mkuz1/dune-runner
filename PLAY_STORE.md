@@ -90,12 +90,12 @@ Upload the **.aab**, not an APK — Play requires App Bundles for new apps.
 
 **App name** (30 chars max)
 ```
-Dune Runner: Off-Road 4x4
+Dune Runner: Off-Road 6x6
 ```
 
 **Short description** (80 chars max)
 ```
-Drive and fly a 4x4 across endless dunes, forests, beaches and open sea.
+Drive and fly a 6x6 across endless dunes, forests, beaches and open sea.
 ```
 
 **Full description** (4000 chars max) — draft:

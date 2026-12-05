@@ -1,6 +1,6 @@
 # Dune Runner: project status
 
-_Source of truth for this app's claude.ai chat. As of 2026-11-27._
+_Source of truth for this app's claude.ai chat. As of 2026-12-05._
 
 Open-world off-road driving and flight game: one game, three targets (web, Android, iPhone/iPad).
 
@@ -19,6 +19,8 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 - **Every push to `main` builds and ships a new APK/IPA** (`build.yml`) and players get an update prompt. Ask Mohamad before merging site-only changes. For a docs-only commit such as this file, put `[skip ci]` in the commit message.
 
 ## Recent changes
+
+- 2026-12-05: Mohamad decided the truck is called a **6x6** everywhere (it is the 6x6 pickup model). Site meta/share text, web manifest, Play listing draft and README changed from 4x4 to 6x6.
 
 - 2026-11-26: Play Store graphics (PR #1); koussa.net invite (PR #2); SEO/share previews (PR #3), shipped as build 1.2.41.
 - 2026-11-18: More realistic look (sky, clouds, daylight, desert scrub); iOS black-square fixes.
