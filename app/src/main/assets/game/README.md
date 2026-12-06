@@ -1,6 +1,6 @@
 # Dune Runner — open-world off-road
 
-A browser driving-and-flight game. A white boxy 4x4 roams an endless procedural
+A browser driving-and-flight game. A white 6x6 pickup roams an endless procedural
 world of pine forest, desert dunes, beaches and open sea, linked by a network of
 winding off-road trails. Press **F** to lift off and **SPACE** to climb.
 
@@ -171,7 +171,7 @@ src/
   ocean.js          Gerstner sea shader + the shared CPU wave model
   environment.js    sky, sun, moon, stars, clouds, fog, shadows
   settings.js       sound + graphics panel, saved to localStorage
-  vehicle.js        the 4x4 model — body, glass, lamps, wheels, rack
+  vehicle.js        the 6x6 model — body, glass, lamps, wheels, rack
   physics.js        suspension, tyre model, buoyancy, flight
   camera.js         chase camera
   input.js          keyboard / touch / gamepad
@@ -202,6 +202,6 @@ Two options, both covered in detail in `../dune-runner-android/README.md`:
   (including iOS Safari 15+) supports it. A clear message is shown if it is
   unavailable.
 - The vehicle is an original model built from scratch in code: a generic boxy
-  retro 4x4 silhouette with no manufacturer badges, logos or trademarked
+  retro 6x6 pickup silhouette with no manufacturer badges, logos or trademarked
   detailing.
 - three.js is included under the MIT licence (`libs/three/`).

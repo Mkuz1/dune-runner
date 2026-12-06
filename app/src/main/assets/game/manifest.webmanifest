@@ -1,7 +1,7 @@
 {
   "name": "Dune Runner — Open World Off-Road",
   "short_name": "Dune Runner",
-  "description": "Drive and fly a white boxy 4x4 across an endless world of forest, desert dunes, beaches and open sea.",
+  "description": "Drive and fly a white 6x6 pickup across an endless world of forest, desert dunes, beaches and open sea.",
   "id": "/",
   "start_url": "./index.html",
   "scope": "./",
