@@ -20,6 +20,7 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 
 ## Recent changes
 
+- 2026-12-07: **Follow MK Apps** icon buttons (Instagram, Facebook, Threads, TikTok, the accounts connected in MK Publish) on the start screen, website only (hidden in the Android/iPhone apps, like the koussa.net link); `sameAs` added to the JSON-LD author. Merging ships a new APK/IPA build.
 - 2026-11-27: **Website security headers** (MK Apps security review): CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy and Permissions-Policy for every page, in `app/src/main/assets/game/_headers`. The CSP lists exactly the hosts the site uses (Google Fonts, GitHub API, Cloudflare Web Analytics); if you add a new script, font, embed or API host, add it to the CSP or it will be blocked.
 - 2026-12-05: Mohamad decided the truck is called a **6x6** everywhere (it is the 6x6 pickup model). Site meta/share text, web manifest, Play listing draft and README changed from 4x4 to 6x6.
 
