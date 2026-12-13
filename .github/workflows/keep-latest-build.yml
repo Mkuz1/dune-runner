@@ -1,0 +1,39 @@
+name: Keep only the latest build
+
+# After each build, delete older copies of every build file (artifact),
+# keeping only the newest one of each name. Saves GitHub storage.
+on:
+  workflow_run:
+    workflows:
+      - "build"
+    types: [completed]
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: keep-latest-build
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const all = await github.paginate(github.rest.actions.listArtifactsForRepo, { owner, repo, per_page: 100 });
+            all.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            const kept = new Set();
+            let deleted = 0;
+            for (const a of all) {
+              if (a.expired) continue;
+              if (!kept.has(a.name)) { kept.add(a.name); continue; }
+              await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: a.id });
+              deleted++;
+            }
+            core.info(`Kept the newest of ${kept.size} builds, deleted ${deleted} older copies.`);
