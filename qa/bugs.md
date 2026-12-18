@@ -1,6 +1,6 @@
 # Bugs: Dune Runner
 
-Build tested: `17a3423` (1.2.8). Suite: `npx playwright test` (see `replica/test-plan.md`).
+Build tested: `17a3423` (1.2.8). Suite: `npx playwright test` (see `qa/test-plan.md`).
 
 ### BUG-001: Volume slider has no accessible name
 
