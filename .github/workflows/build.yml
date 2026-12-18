@@ -91,6 +91,7 @@ jobs:
         with:
           name: android
           path: out/*
+          retention-days: 3
 
   ios:
     runs-on: macos-latest
@@ -120,6 +121,7 @@ jobs:
         with:
           name: ios
           path: out/*
+          retention-days: 3
 
   web:
     runs-on: ubuntu-latest
@@ -144,6 +146,7 @@ jobs:
         with:
           name: web
           path: DuneRunner-web.zip
+          retention-days: 3
 
   # The in-app updater's source: a public repo holding only the latest build.
   # Each run replaces its single commit, so the repo never grows.
