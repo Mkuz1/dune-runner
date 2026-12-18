@@ -20,6 +20,7 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 
 ## Recent changes
 
+- 2026-12-18: **Store listings refreshed for reach** (Mohamad: every listing should show all features in a catchy way with better store SEO). Google Play: title "Dune Runner: Off-Road 6x6", text says 6x6 (it still said 4x4), Arabic and French listings. All text in `store/listing-refresh.json`.
 - 2026-12-18: **Build files (GitHub Actions artifacts) now expire sooner** so the account's artifact storage stops filling up (it blocked MK Draw and MK Board builds on 18 Dec): 3 days for builds and screenshots, 7 days for store files (Play bundle, Microsoft Store package). Releases are unaffected; download a store file within 7 days of its run. Old artifacts were deleted by hand the same day.
 - 2026-12-18: QA notes (test plan, bug log) moved from `replica/` to `qa/`. Docs only.
 - 2026-12-13: New workflow `keep-latest-build.yml`: after each build it deletes older copies of the build files (GitHub Actions artifacts) and keeps only the newest of each, so the account's artifact storage quota doesn't fill up again (it was full on 2026-12-13 and blocked uploads; 803 old artifacts, about 22 GB, were deleted across all repos). Also runs weekly and by hand. GitHub releases are not affected.

@@ -1,0 +1,23 @@
+{
+  "note": "Store listing text refreshed 2026-12-18 (thread \"Refresh all store listings for reach\"). Google Play text is pushed with mk-analyst listing-push/; App Store text goes with the next App Store version.",
+  "googlePlay": {
+    "packageName": "dev.dunerunner.game",
+    "listings": {
+      "en-US": {
+        "title": "Dune Runner: Off-Road 6x6",
+        "shortDescription": "Drive, fly and swim a 6x6 truck across an endless open world. Offline, no ads.",
+        "fullDescription": "Dune Runner is an open-world off-road driving game with no edges. Point the truck in any direction and keep going: pine forest, desert dunes, beaches and open sea generate around you forever, threaded with winding off-road trails and dotted with alpine log-cabin villages.\n\nDRIVE\nReal suspension, a proper tyre model and grip that depends on what's under the wheels. Sand is loose, rock bites, packed dirt is somewhere in between. Weight transfer, drift, jumps and landings all come out of the simulation.\n\nFLY\nTap FLY and the truck lifts off. Climb over the ridgelines, skim the dunes, drop back down wherever you like.\n\nSWIM\nDrive straight into the sea. The truck floats, rides the actual swell and steers like a boat.\n\nTURBO\nDouble-tap forward, or hit the turbo button, for a hard shove of speed — on land, in the air and across the water.\n\nFEATURES\n· Endless procedurally generated world — no loading screens, no boundaries\n· Full day/night cycle with a physical sky, moving sun, stars and headlights\n· Four camera modes including a hood view\n· Analogue thumbstick, or play with a keyboard or gamepad\n· Adjustable graphics: Ultra, High, Medium, Low\n· Works completely offline — no ads, no tracking, no permissions, no account"
+      },
+      "ar": {
+        "title": "Dune Runner: قيادة 6x6",
+        "shortDescription": "قُد شاحنة 6x6 وحلّق بها واسبح في عالم مفتوح بلا نهاية. دون إنترنت وبلا إعلانات",
+        "fullDescription": "Dune Runner لعبة قيادة على الطرق الوعرة في عالم مفتوح بلا حدود. وجّه الشاحنة إلى أي اتجاه وانطلق: غابات الصنوبر وكثبان الصحراء والشواطئ والبحر المفتوح تتولّد حولك إلى ما لا نهاية، تتخلّلها مسالك متعرّجة وقرى أكواخ خشبية.\n\nقُد\nتعليق حقيقي، ونموذج إطارات دقيق، وتماسك يتغيّر بحسب ما تحت العجلات. الرمل رخو، والصخر يمسك، والتراب المرصوص بينهما. انتقال الوزن والانجراف والقفزات والهبوط كلها من المحاكاة.\n\nحلّق\nاضغط FLY فترتفع الشاحنة. حلّق فوق القمم، وانزلق فوق الكثبان، وانزل حيث شئت.\n\nاسبح\nادخل البحر مباشرة. تطفو الشاحنة وتركب الموج الحقيقي وتُوجَّه كالقارب.\n\nالتيربو\nاضغط مرتين للأمام، أو زر التيربو، لدفعة سرعة قوية، على الأرض وفي الجو وفوق الماء.\n\nالمزايا\n· عالم مولَّد بلا نهاية، بلا شاشات تحميل وبلا حدود\n· دورة نهار وليل بسماء واقعية وشمس متحركة ونجوم وأضواء أمامية\n· أربعة أوضاع للكاميرا منها منظور غطاء المحرك\n· عصا تحكم، أو لوحة مفاتيح أو يد تحكم\n· رسوميات قابلة للضبط: فائقة، عالية، متوسطة، منخفضة\n· تعمل دون إنترنت تمامًا: بلا إعلانات، بلا تتبّع، بلا أذونات، بلا حساب"
+      },
+      "fr-FR": {
+        "title": "Dune Runner : Tout-terrain 6x6",
+        "shortDescription": "Roulez, volez et nagez en 6x6 dans un monde ouvert infini. Hors ligne, sans pub",
+        "fullDescription": "Dune Runner est un jeu de conduite tout-terrain en monde ouvert, sans bords. Pointez le camion dans n'importe quelle direction et foncez : forêt de pins, dunes du désert, plages et pleine mer se créent autour de vous à l'infini, traversés de pistes sinueuses et de villages de chalets.\n\nCONDUIRE\nVraie suspension, vrai modèle de pneus et adhérence selon le sol. Le sable est meuble, la roche accroche, la terre battue entre les deux. Transferts de masse, dérapages, sauts et réceptions sortent tous de la simulation.\n\nVOLER\nTouchez FLY et le camion décolle. Survolez les crêtes, rasez les dunes, redescendez où vous voulez.\n\nNAGER\nFoncez dans la mer. Le camion flotte, suit la vraie houle et se pilote comme un bateau.\n\nTURBO\nDouble-tapez vers l'avant, ou le bouton turbo, pour un coup d'accélérateur, sur terre, dans les airs et sur l'eau.\n\nFONCTIONS\n· Monde généré à l'infini, sans écran de chargement ni limite\n· Cycle jour/nuit avec ciel physique, soleil mobile, étoiles et phares\n· Quatre caméras dont une vue capot\n· Stick analogique, clavier ou manette\n· Graphismes réglables : Ultra, Élevé, Moyen, Bas\n· Entièrement hors ligne : sans pub, sans pistage, sans autorisations, sans compte"
+      }
+    }
+  }
+}
