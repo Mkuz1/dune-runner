@@ -4,7 +4,7 @@ Build: `17a3423` (1.2.8)  Date: 2026-11-05  Env: local static server on the web
 build (`app/src/main/assets/game`, the same files the Android and iOS apps
 bundle), Playwright 1.64 + Chromium on Apple M5 (real GPU via ANGLE/Metal).
 
-Dune Runner is an original game, not a clone, so there is no `recon.md`: the
+The
 flows below were mapped from the game's own UI and code (`index.html`,
 `src/input.js`, `src/settings.js`, `src/main.js`, the two native `Updater`s).
 
