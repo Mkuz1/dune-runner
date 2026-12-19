@@ -199,6 +199,14 @@ class Game {
     } catch (_) {}
     startBtn.hidden = false;
     startBtn.addEventListener('click', () => this.start(), { once: true });
+    // A or Start on a game controller presses START ENGINE too
+    const padStart = () => {
+      if (startBtn.hidden || !startBtn.isConnected) return;
+      const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+      if (pads.some(p => p && p.connected && ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[9] && p.buttons[9].pressed)))) startBtn.click();
+      else requestAnimationFrame(padStart);
+    };
+    requestAnimationFrame(padStart);
 
     /* Artifact hunter. Watches the real frame for a solid dark rectangle and
        raycasts to name whatever object is being drawn there.
