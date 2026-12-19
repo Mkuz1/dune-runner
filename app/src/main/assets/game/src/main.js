@@ -190,8 +190,10 @@ class Game {
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
       if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) {
-        bootMsg.innerHTML = 'Graphics are running in <b>software mode</b> on this device, so the game will be very slow.<br>' +
-          'Update <b>Android System WebView</b> and <b>Chrome</b> in the Play Store, then restart the game.';
+        const fix = /Android/i.test(navigator.userAgent)
+          ? 'Update <b>Android System WebView</b> and <b>Chrome</b> in the Play Store, then restart the game.'
+          : 'Turn on <b>hardware acceleration</b> in your browser settings or update your graphics driver, then reload the page.';
+        bootMsg.innerHTML = 'Graphics are running in <b>software mode</b> on this device, so the game will be very slow.<br>' + fix;
         bootMsg.classList.add('warn');
       }
     } catch (_) {}
