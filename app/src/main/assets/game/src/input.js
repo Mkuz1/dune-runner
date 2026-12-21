@@ -250,6 +250,21 @@ export class Input {
       if (gp.buttons[9] && gp.buttons[9].pressed) this._edges.reset = true;
       const ly = dz(gp.axes[1] || 0);
       if (ly) s.pitch = -ly;
+      // D-pad steers and drives like the arrow keys; LB comes down in flight
+      const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      if (b(12)) up = 1;
+      if (b(13)) down = 1;
+      if (b(14)) left = 1;
+      if (b(15)) right = 1;
+      if (b(4)) descend = true;
+      // right stick looks around the truck, as dragging does on a touch screen
+      const rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+      if (rx || ry) {
+        s.lookActive = true;
+        s.lookX += rx * 2.4 * dt;
+        s.lookY = clamp(s.lookY + ry * 1.8 * dt, -0.85, 0.95);
+        this._padLook = true;
+      } else if (this._padLook) { s.lookActive = false; this._padLook = false; }
     }
 
     /* ---------------- thumbstick ---------------- */

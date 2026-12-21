@@ -20,6 +20,8 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 
 ## Recent changes
 
+- 2026-12-19: **Better game controller support** (Mohamad: add the proposed features). Already there: RT/LT drive and brake, left stick steer, A climb, B handbrake, RB turbo, X fly, Y camera, Start recover. New: A or Start presses START ENGINE, the D-pad drives like the arrow keys, LB comes down in flight, the right stick looks around the truck, and the start screen lists the controller buttons.
+- 2026-12-19: **Software-graphics warning fits the device** (smoke-test fix, Mohamad: fix the shortcomings). When WebGL runs in software, Android still gets "Update Android System WebView and Chrome"; computers and iPhones now get "Turn on hardware acceleration in your browser settings or update your graphics driver, then reload the page" instead of Android advice. `src/main.js` only.
 - 2026-12-18: **Store listings refreshed for reach** (Mohamad: every listing should show all features in a catchy way with better store SEO). Google Play: title "Dune Runner: Off-Road 6x6", text says 6x6 (it still said 4x4), Arabic and French listings. All text in `store/listing-refresh.json`.
 - 2026-12-18: **Build files (GitHub Actions artifacts) now expire sooner** so the account's artifact storage stops filling up (it blocked MK Draw and MK Board builds on 18 Dec): 3 days for builds and screenshots, 7 days for store files (Play bundle, Microsoft Store package). Releases are unaffected; download a store file within 7 days of its run. Old artifacts were deleted by hand the same day.
 - 2026-12-18: QA notes (test plan, bug log) moved from `replica/` to `qa/`. Docs only.
