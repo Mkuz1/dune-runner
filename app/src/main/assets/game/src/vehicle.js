@@ -751,6 +751,12 @@ export class Vehicle {
         if (prev) prev.call(m, sh, r);
         Object.assign(sh.uniforms, U);
         sh.uniforms.uGrime = { value: k };
+        /* pebbled plastic, cast metal and rubber are coarse; paint only has a
+           faint waviness, which is what breaks up a reflection */
+        sh.uniforms.uRelief = { value: new THREE.Vector2(...(
+          key === 'paint' || key === 'roof' ? [0.00022, 14] :
+          key === 'rubber' ? [0.0011, 90] :
+          key === 'trim' || key === 'metal' || key === 'chassis' ? [0.0006, 150] : [0.0003, 90])) };
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', `#include <common>
             uniform mat4 uBodyInv;
@@ -764,8 +770,15 @@ export class Vehicle {
             uniform sampler2D tGrime;
             uniform vec3 uDustColor;
             uniform float uGrime;
+            uniform vec2 uRelief;        // x = height in metres, y = noise frequency
             varying vec3 vGrimeP;
-            varying vec3 vGrimeN;`)
+            varying vec3 vGrimeN;
+            float rh( vec3 p ){ p = fract( p * vec3( 0.1031, 0.1130, 0.1370 ) ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
+            float rnoise( vec3 p ){
+              vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+              return mix( mix( mix( rh( i ), rh( i + vec3( 1, 0, 0 ) ), f.x ), mix( rh( i + vec3( 0, 1, 0 ) ), rh( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
+                          mix( mix( rh( i + vec3( 0, 0, 1 ) ), rh( i + vec3( 1, 0, 1 ) ), f.x ), mix( rh( i + vec3( 0, 1, 1 ) ), rh( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+            }`)
           .replace('#include <color_fragment>', `#include <color_fragment>
             float grimeMask = 0.0;
             {
@@ -786,7 +799,21 @@ export class Vehicle {
               diffuseColor.rgb = mix( diffuseColor.rgb, dust, grimeMask * 0.75 );
             }`)
           .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+            // smears and wear: roughness is never uniform on a used truck
+            float wear = rnoise( vGrimeP * 5.0 ) * 0.6 + rnoise( vGrimeP * 23.0 ) * 0.4;
+            roughnessFactor = clamp( roughnessFactor * ( 0.72 + 0.56 * wear ), 0.05, 1.0 );
             roughnessFactor = mix( roughnessFactor, 0.93, grimeMask );`)
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            {
+              // relief from procedural noise, faded before it can shimmer
+              float fadeR = 1.0 - smoothstep( 5.0, 22.0, length( vViewPosition ) );
+              float hgt = ( rnoise( vGrimeP * uRelief.y ) + grimeMask * rnoise( vGrimeP * 210.0 ) * 1.5 ) * uRelief.x * fadeR;
+              vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition );
+              vec3 r1 = cross( py, normal ), r2 = cross( normal, px );
+              float det = dot( px, r1 );
+              vec3 grad = sign( det ) * ( dFdx( hgt ) * r1 + dFdy( hgt ) * r2 );
+              normal = normalize( abs( det ) * normal - grad );
+            }`)
           .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
             metalnessFactor *= 1.0 - grimeMask * 0.85;`)
           .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>

@@ -4,6 +4,7 @@
    so the whole world lights consistently.
 ------------------------------------------------------------------ */
 
+import { LEAF_LIGHT } from './trees.js';
 import * as THREE from '../libs/three/three.module.js';
 import { Sky } from '../libs/three/addons/objects/Sky.js';
 import { clamp, smoothstep, makeRandom } from './noise.js';
@@ -475,6 +476,10 @@ export class Environment {
       s.intensity = (1 - smoothstep(140, 340, alt))      // gone by the time you are flying
                   * smoothstep(0.05, 0.20, this.sunDir.y); // gone as the sun touches the horizon
     }
+
+    // light passing through leaves (see trees.js): off at night
+    LEAF_LIGHT.uLeafSun.value.copy(this.sunDir);
+    LEAF_LIGHT.uLeafSunCol.value.copy(this.sunColor).multiplyScalar(this.sun.intensity * 0.32 * (1 - this.night));
 
     // stars & moon
     this.starMat.opacity = this.night * 0.95;

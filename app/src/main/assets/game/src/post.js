@@ -13,6 +13,7 @@ import { ShaderPass } from '../libs/three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from '../libs/three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../libs/three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from '../libs/three/addons/postprocessing/SMAAPass.js';
+import { ScenePass, makeAO, GodRaysPass, MotionBlurPass } from './cinematic.js';
 
 /* Contrast-adaptive sharpening + vignette + a whisper of grain and edge
    chromatic aberration. Cheap, and it is what makes the image read as
@@ -73,8 +74,12 @@ const FinishShader = {
            · a small saturation lift that spares the near-greys, so
              foliage and sea gain depth without the sand going lurid. */
       float lum = luma( c );
-      c = mix( vec3( lum ), c, 1.12 );                       // saturation
-      c = clamp( ( c - 0.5 ) * 1.075 + 0.5, 0.0, 1.6 );      // contrast
+      // vibrance: lift muted colours, leave already strong ones alone
+      float sat = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+      c = mix( vec3( lum ), c, 1.0 + 0.24 * ( 1.0 - smoothstep( 0.10, 0.60, sat ) ) );
+      // filmic S-curve: a real black point and a soft shoulder, no clipping
+      c = clamp( c, 0.0, 1.0 );
+      c = mix( c, c * c * ( 3.0 - 2.0 * c ), 0.26 );
       vec3 shadowTint    = vec3( 0.96, 0.99, 1.06 );
       vec3 highlightTint = vec3( 1.045, 1.005, 0.955 );
       c *= mix( shadowTint, highlightTint, smoothstep( 0.18, 0.85, lum ) );
@@ -106,10 +111,26 @@ export class Post {
       samples: (quality.tier === 'ultra' || quality.tier === 'high' || quality.isPhone) && !quality.smaa ? 4 : 0
     });
     this.composer = new EffectComposer(renderer, rt);
-    this.composer.addPass(new RenderPass(scene, camera));
+    if (quality.cinematic) {
+      /* desktop High/Ultra: render once with depth, then ambient occlusion,
+         sun shafts and motion blur from that depth (see cinematic.js) */
+      this.scenePass = new ScenePass(scene, camera, rt.samples);
+      this.composer.addPass(this.scenePass);
+      this.ao = makeAO(scene, camera, this.scenePass.depth, size.x, size.y, quality);
+      this.composer.addPass(this.ao);
+      this.rays = new GodRaysPass(this.scenePass.depth);
+      this.composer.addPass(this.rays);
+      this.blur = new MotionBlurPass(this.scenePass.depth);
+      this.composer.addPass(this.blur);
+    } else {
+      this.composer.addPass(new RenderPass(scene, camera));
+    }
 
     this.bloom = new UnrealBloomPass(size, quality.tier === 'ultra' ? 0.26 : 0.30, 0.70, 0.94);
     this.bloom.enabled = !!quality.bloom;
+    // ease into the glow: the stock 0.01-wide threshold drew a visible disc
+    // around the sun where the sky crossed it
+    this.bloom.highPassUniforms.smoothWidth.value = 0.9;
     // belt and braces: whatever reaches the bloom is finite and bounded
     this.bloom.materialHighPassFilter.fragmentShader = this.bloom.materialHighPassFilter.fragmentShader
       .replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = min( texture2D( tDiffuse, vUv ), vec4( 64.0 ) );');
@@ -135,6 +156,22 @@ export class Post {
 
   setBloom(on) { if (this.bloom) this.bloom.enabled = on; }
 
+  /** Too slow: drop one depth-based extra, dearest first. Returns false when
+      there is none left. Called by the frame-rate governor before it touches
+      the resolution. */
+  lighten() {
+    if (!this.scenePass) return false;
+    if (this.q.tier === 'ultra' && !this.q.noMirror) { this.q.noMirror = true; return true; }
+    for (const p of [this.ao, this.rays, this.blur]) if (p.enabled) { p.enabled = false; return true; }
+    return false;
+  }
+
+  /** Per-frame inputs for the depth-based effects (desktop High/Ultra). */
+  update(env, speed, dt) {
+    if (this.rays) this.rays.update(this.camera, env);
+    if (this.blur) this.blur.update(this.camera, speed, dt);
+  }
+
   setExposure(e) { this.renderer.toneMappingExposure = e; }
 
   resize() {
@@ -157,7 +194,7 @@ export class Post {
   }
 
   render(dt) {
-    if (this.composer && (this.bloom?.enabled || this.smaa || this.finish)) {
+    if (this.composer && (this.bloom?.enabled || this.smaa || this.finish || this.scenePass)) {
       if (this.finish) this.finish.uniforms.uTime.value += dt;
       this.composer.render(dt);
     } else {

@@ -332,6 +332,12 @@ export function makeCardMaterial(colorTex, alphaTex, simple = false, a2c = false
 }
 
 /** Shader tweaks for card foliage; chain after the wind patch. */
+/** Shared by every leaf material; the environment updates it each frame. */
+export const LEAF_LIGHT = {
+  uLeafSun: { value: new THREE.Vector3(0, 1, 0) },     // world-space, towards the sun
+  uLeafSunCol: { value: new THREE.Color(0, 0, 0) }
+};
+
 export function patchCardMaterial(mat) {
   const prev = mat.onBeforeCompile;
   const prevKey = mat.customProgramCacheKey;
@@ -340,7 +346,17 @@ export function patchCardMaterial(mat) {
 
   mat.onBeforeCompile = (sh, renderer) => {
     if (prev) prev.call(mat, sh, renderer);
+    Object.assign(sh.uniforms, LEAF_LIGHT);
     sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform vec3 uLeafSun, uLeafSunCol;`)
+      // a leaf is waxy, not glass: tame the grazing-angle sheen that turned
+      // backlit canopies white
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        #ifdef STANDARD
+          material.specularColor *= 0.35;
+          material.specularF90 = 0.2;
+        #endif`)
       // bent normals already point the right way on both faces
       .replace('#include <normal_fragment_begin>', normalBegin)
       // keep distant foliage dense: boost alpha with the mip level
@@ -352,7 +368,13 @@ export function patchCardMaterial(mat) {
         #endif`)
       // a little light through the leaves when looking towards the sun
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * 0.035;`);
+        /* Subsurface scattering: sunlight enters the far side of the leaf and
+           leaves this side yellower and more saturated. Strongest looking
+           towards the sun through the canopy. */
+        vec3 leafSunV = normalize( ( viewMatrix * vec4( uLeafSun, 0.0 ) ).xyz );
+        float through = pow( clamp( dot( normalize( - vViewPosition ), leafSunV ) * 0.5 + 0.5, 0.0, 1.0 ), 4.0 );
+        totalEmissiveRadiance += diffuseColor.rgb * 0.035
+          + diffuseColor.rgb * vec3( 1.05, 1.15, 0.45 ) * uLeafSunCol * through * 0.34;`);
   };
   mat.customProgramCacheKey = () => (prevKey ? prevKey.call(mat) : '') + '_cards';
   return mat;

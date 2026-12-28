@@ -255,6 +255,9 @@ uniform float uFogDensity;
 uniform float uNight;
 uniform sampler2D uField;
 uniform sampler2D uRipples;
+uniform sampler2D uMirror;
+uniform mat4  uMirrorMat;
+uniform float uMirrorOn;
 uniform vec2  uFieldCenter;
 uniform float uFieldSpan;
 
@@ -322,6 +325,13 @@ void main() {
   vec3 R = reflect( -V, N );
   R.y = abs( R.y ) * 0.85 + 0.02;
   vec3 refl = skyColour( R );
+  /* Planar reflection: the real hills, trees, clouds and sky, rendered from
+     below the surface and pushed about by the waves (desktop Ultra). */
+  if ( uMirrorOn > 0.0 ) {
+    vec4 mp = uMirrorMat * vec4( vWorld.x, 0.0, vWorld.z, 1.0 );
+    vec2 muv = mp.xy / mp.w + N.xz * vec2( 0.055, 0.11 );
+    refl = mix( refl, texture2D( uMirror, clamp( muv, 0.002, 0.998 ) ).rgb, uMirrorOn );
+  }
 
   /* ---- refracted body: Beer-Lambert absorption over the sea bed ---- */
   float depth = vDepth;
@@ -384,6 +394,7 @@ void main() {
 /* ============================== OCEAN ============================== */
 export class Ocean {
   constructor(scene, quality, heightField) {
+    this.q = quality;
     const t = quality.tier;
     const rings = t === 'low' ? 64 : t === 'med' ? 92 : t === 'high' ? 124 : 150;
     const segs  = t === 'low' ? 80 : t === 'med' ? 112 : t === 'high' ? 150 : 180;
@@ -406,6 +417,9 @@ export class Ocean {
       uBand:        { value: heightField.BAND },
       uNight:       { value: 0 },
       uRipples:     { value: makeRippleNormals(quality.tier === 'low' ? 256 : 512) },
+      uMirror:      { value: null },
+      uMirrorMat:   { value: new THREE.Matrix4() },
+      uMirrorOn:    { value: 0 },
       ...waveUniforms()
     };
 
@@ -426,6 +440,70 @@ export class Ocean {
     this.time = 0;
     this.mesh.name = 'ocean';
     scene.add(this.mesh);
+
+    if (quality.cinematic && t === 'ultra') {
+      this.mirror = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
+      this.mirrorCam = new THREE.PerspectiveCamera();
+      this.uniforms.uMirror.value = this.mirror.texture;
+    }
+  }
+
+  /** Is there water within `r` metres? Scans the coarse height field. */
+  seaNear(x, z, r) {
+    const { res: R, span, center, data } = this.hf;
+    const step = span / (R - 1), cx = (x - center.x + span / 2) / step, cz = (z - center.y + span / 2) / step, k = r / step;
+    for (let j = Math.max(0, Math.floor(cz - k)); j <= Math.min(R - 1, cz + k); j += 2)
+      for (let i = Math.max(0, Math.floor(cx - k)); i <= Math.min(R - 1, cx + k); i += 2)
+        if (data[j * R + i] < 0) return true;
+    return false;
+  }
+
+  /** Render the world mirrored in the sea at half resolution. Skipped (and
+      free) when no water is near or the camera is high above it. */
+  renderReflection(renderer, scene, camera, hide = []) {
+    if (!this.mirror) return;
+    if (this.q.noMirror) { this.uniforms.uMirrorOn.value = 0; return; }
+    const p = camera.position;
+    if (((this._mf = (this._mf || 0) + 1) % 30) === 1) this._sea = this.seaNear(p.x, p.z, 1800);
+    const on = this._sea ? 1 - THREE.MathUtils.smoothstep(p.y, 220, 420) : 0;
+    this.uniforms.uMirrorOn.value = p.y > 0.4 ? on : 0;
+    if (!this.uniforms.uMirrorOn.value) return;
+
+    const s = renderer.getDrawingBufferSize(this._ms || (this._ms = new THREE.Vector2()));
+    const w = Math.max(16, s.x >> 1), h = Math.max(16, s.y >> 1);
+    if (this.mirror.width !== w || this.mirror.height !== h) this.mirror.setSize(w, h);
+
+    // the camera reflected in the plane y = 0
+    const M = this.mirrorCam, e = camera.matrixWorld.elements;
+    camera.updateMatrixWorld();
+    M.position.set(p.x, -p.y, p.z);
+    M.up.set(e[4], -e[5], e[6]);
+    M.lookAt(p.x - e[8], -p.y + e[9], p.z - e[10]);
+    M.near = camera.near; M.far = camera.far;
+    M.updateMatrixWorld();
+    M.projectionMatrix.copy(camera.projectionMatrix);
+    this.uniforms.uMirrorMat.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(M.projectionMatrix).multiply(M.matrixWorldInverse);
+
+    // oblique near plane at the surface, so nothing under water is mirrored
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0).applyMatrix4(M.matrixWorldInverse);
+    const c = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const P = M.projectionMatrix.elements;
+    const q = new THREE.Vector4((Math.sign(c.x) + P[8]) / P[0], (Math.sign(c.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]);
+    c.multiplyScalar(2 / c.dot(q));
+    P[2] = c.x; P[6] = c.y; P[10] = c.z + 1; P[14] = c.w;
+    M.projectionMatrixInverse.copy(M.projectionMatrix).invert();
+
+    const off = [this.mesh, ...hide].filter(o => o && o.visible);
+    off.forEach(o => { o.visible = false; });
+    const auto = renderer.shadowMap.autoUpdate, rt = renderer.getRenderTarget();
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(this.mirror);
+    renderer.clear();
+    renderer.render(scene, M);
+    renderer.setRenderTarget(rt);
+    renderer.shadowMap.autoUpdate = auto;
+    off.forEach(o => { o.visible = true; });
   }
 
   update(dt, camera, env, time) {

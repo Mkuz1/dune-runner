@@ -29,6 +29,7 @@ import { Input } from './input.js';
 import { Hud } from './hud.js';
 import { Fx } from './fx.js';
 import { Post } from './post.js';
+import { installSoftShadows } from './softshadow.js';
 import { Audio } from './audio.js';
 import { Settings } from './settings.js';
 import { Diag } from './diag.js';
@@ -81,7 +82,9 @@ class Game {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = this.q.shadows;
-    renderer.shadowMap.type = this.q.softShadows === false ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    // desktop High/Ultra: penumbra widens with distance from the caster
+    const pcss = this.q.cinematic && installSoftShadows(this.q.shadowExtent);
+    renderer.shadowMap.type = (pcss || this.q.softShadows === false) ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.info.autoReset = true;
     this.renderer = renderer;
     /* Record shader compile/link failures instead of only logging them, so a
@@ -360,6 +363,9 @@ class Game {
     }
     this.hud.update(dt, phys, this.env, this.chase.modeName, this.gov.fps);
 
+    this.post.update(this.env, phys.speed, rdt);
+    this.ocean.renderReflection(this.renderer, this.scene, this.camera,
+      [this.grass.mesh, this.fx.dust.mesh, this.fx.spray.mesh, this.fx.thrust.mesh, this.vehicle.blob]);
     this.post.render(dt);
     // must run after the render, while the drawing buffer is still readable
     if (this.diag) this.diag.update();

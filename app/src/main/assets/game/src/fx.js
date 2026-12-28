@@ -15,25 +15,30 @@ uniform vec3 uRight;
 uniform vec3 uUp;
 varying vec2 vUv;
 varying vec4 vCol;
+varying float vNear;
 void main(){
   vUv = uv;
   vCol = iCol;
   float c = cos( iSize.y ), s = sin( iSize.y );
   vec2 p = vec2( position.x * c - position.y * s, position.x * s + position.y * c ) * iSize.x;
   vec3 wp = iPos + uRight * p.x + uUp * p.y;
-  gl_Position = projectionMatrix * viewMatrix * vec4( wp, 1.0 );
+  vec4 mv = viewMatrix * vec4( wp, 1.0 );
+  vNear = smoothstep( 0.6, 3.5, -mv.z );      // never a hard quad in the lens
+  gl_Position = projectionMatrix * mv;
 }`;
 
 const FRAG = /* glsl */`
 precision mediump float;
 uniform sampler2D uMap;
+uniform vec3 uLight;
 varying vec2 vUv;
 varying vec4 vCol;
+varying float vNear;
 void main(){
   vec4 t = texture2D( uMap, vUv );
-  float a = t.a * vCol.a;
+  float a = t.a * vCol.a * vNear;
   if ( a < 0.004 ) discard;
-  gl_FragColor = vec4( vCol.rgb * t.rgb, a );
+  gl_FragColor = vec4( vCol.rgb * t.rgb * uLight, a );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -71,6 +76,7 @@ export class Particles {
 
     this.uniforms = {
       uMap: { value: map },
+      uLight: { value: new THREE.Color(1, 1, 1) },
       uRight: { value: new THREE.Vector3(1, 0, 0) },
       uUp: { value: new THREE.Vector3(0, 1, 0) }
     };
@@ -294,6 +300,30 @@ export class Fx {
           grav: -1.0, drag: 2.6
         });
       }
+    }
+
+    /* ---- sand blown low across the desert ----
+       Thin sheets streaming downwind over open sand, whether or not the
+       truck is moving. Not on Low or on phones and tablets. */
+    if (this.q.tier !== 'low' && !this.q.isPhone && phys.wheels.some(w => w.surf === 1) && !phys.inWater) {
+      this.acc += dt * (phys.flying ? 0 : 16);
+      while (this.acc >= 1) {
+        this.acc -= 1;
+        const a = Math.random() * 6.283, d = 6 + Math.random() * 34;
+        this.dust.spawn({
+          x: phys.pos.x + Math.cos(a) * d, y: phys.groundY + 0.15 + Math.random() * 0.5, z: phys.pos.z + Math.sin(a) * d,
+          vx: 5.5 + Math.random() * 3, vy: 0.15, vz: 3.6 + Math.random() * 2,
+          life: 2.2 + Math.random() * 1.6, s0: 1.6, s1: 5.5 + Math.random() * 3,
+          r: 0.88, g: 0.76, b: 0.56, a: 0.075, grav: 0, drag: 0.12
+        });
+      }
+    }
+
+    // dust and spray are lit by the sky: warm at dusk, nearly gone at night
+    if (env) {
+      const L = 1 - env.night * 0.93;
+      this.dust.uniforms.uLight.value.setRGB(1, 1, 1).lerp(env.sunColor, 0.45).multiplyScalar(L);
+      this.spray.uniforms.uLight.value.copy(this.dust.uniforms.uLight.value);
     }
 
     this.dust.update(dt, camera);
