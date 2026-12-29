@@ -57,6 +57,7 @@ const ASSETS = [
   "./libs/three/addons/objects/Sky.js",
   "./libs/three/addons/loaders/GLTFLoader.js",
   "./models/pickup6x6.glb",
+  "./models/pickup6x6-lite.glb",
   "./textures/sand.jpg",
   "./textures/sand_n.jpg",
   "./textures/grass.jpg",

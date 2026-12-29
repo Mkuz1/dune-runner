@@ -87,7 +87,7 @@ test.describe('F01 boot & start', () => {
 
   test('F01-N2 a missing truck model keeps the stand-in truck', async ({ page, guard }) => {
     guard.allow(/./);
-    await page.route('**/models/pickup6x6.glb', (r) => r.abort());
+    await page.route('**/models/pickup6x6*.glb', (r) => r.abort());
     await boot(page);
     expect(await page.evaluate(() => !!(window as any).game.vehicle.modelLoaded)).toBe(false);
     expect(await page.evaluate(() => (window as any).game.vehicle.body.children.length)).toBeGreaterThan(0);

@@ -134,7 +134,9 @@ class Game {
     this.vehicle = new Vehicle(this.scene, this.q, this.textures);
     // the modelled 6x6 body; the procedural stand-in stays if this fails
     setProgress(0.68, 'Loading the 6x6…');
-    await this.vehicle.loadModel('./models/pickup6x6.glb');
+    // phones, tablets and Low get the same truck with fewer triangles
+    await this.vehicle.loadModel(this.q.isPhone || this.q.tier === 'low'
+      ? './models/pickup6x6-lite.glb' : './models/pickup6x6.glb');
 
     const spawn = findSpawnNearVillage(0, 0);
     this.phys = new VehiclePhysics(spawn);

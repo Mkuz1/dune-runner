@@ -236,10 +236,10 @@ export class Fx {
     if (phys.boosting) {
       for (let k = 0; k < 7; k++) {
         const t = k / 7;
-        /* The 6x6 has dual side-exit pipes on the -X flank, just ahead of the
-           lead tandem axle, angled down — so the flame shoots out sideways. */
-        const pipe = k & 1 ? -0.52 : -0.42;
-        this._v.set(-1.10 - t * 0.55, 0.56 - t * 0.12, pipe).applyQuaternion(phys.quat).add(phys.pos);
+        /* The 6x6 has a side-exit pipe under the -X running board, just ahead
+           of the lead tandem axle — so the flame shoots out sideways. */
+        const pipe = k & 1 ? -0.54 : -0.46;
+        this._v.set(-1.10 - t * 0.55, 0.50 - t * 0.12, pipe).applyQuaternion(phys.quat).add(phys.pos);
         this._side.set(-1, -0.25, -0.15).applyQuaternion(phys.quat);
         // white-hot at the pipe, orange then smoky further back
         const heat = 1 - t;
