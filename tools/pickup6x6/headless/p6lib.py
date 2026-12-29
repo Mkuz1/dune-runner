@@ -33,6 +33,7 @@ MATS = {
     "interior":  ((0.06, 0.06, 0.065), 0.0, 0.8, {}),
 }
 
+MATS["skid"] = ((0.72, 0.73, 0.74, 1), 0.35, 0.5, {})
 PARTS = []          # finalized parts, in order
 EXTRA_NODES = []    # (name, mesh_part_name, matrix) — instances such as the spare
 
@@ -271,7 +272,9 @@ def _part_geometry(part):
         for tri in tris_by_face[f]:
             for vi in tri:
                 n = fn[f]
-                if cos_t <= 1.0:
+                if vi in getattr(part, "vn", {}):
+                    n = part.vn[vi]                       # exact surface normal (see panel())
+                elif cos_t <= 1.0:
                     acc = np.zeros(3)
                     for g2 in adj[vi]:
                         if np.dot(fn[g2], fn[f]) >= cos_t: acc += fn[g2]
@@ -290,6 +293,7 @@ def _srgb_to_lin(c): return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055)
 
 def write_glb(path):
     js = {"asset": {"version": "2.0", "generator": "dune-runner p6 headless"},
+          "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"],
           "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [],
           "materials": [], "accessors": [], "bufferViews": [], "buffers": []}
     blob = bytearray(); mat_index = {}; stats = {}
@@ -314,16 +318,19 @@ def write_glb(path):
         for key, g in geo.items():
             pos = np.array(g["pos"], dtype=np.float32); nrm = np.array(g["nrm"], dtype=np.float32)
             ind = np.array(g["ind"], dtype=np.uint32 if len(pos) > 65535 else np.uint16)
-            col = np.array(g["col"], dtype=np.float32)
-            bp = add_view(pos.tobytes(), 34962); bn = add_view(nrm.tobytes(), 34962); bi = add_view(ind.tobytes(), 34963)
+            # compact: 16-bit normals and 8-bit colours (KHR_mesh_quantization)
+            nq = np.zeros((len(nrm), 4), np.int16); nq[:, :3] = np.round(np.clip(nrm, -1, 1) * 32767)
+            col = np.full((len(pos), 4), 255, np.uint8); col[:, :3] = np.round(np.clip(np.array(g["col"]), 0, 1) * 255)
+            bp = add_view(pos.tobytes(), 34962); bn = add_view(nq.tobytes(), 34962)
+            js["bufferViews"][bn]["byteStride"] = 8; bi = add_view(ind.tobytes(), 34963)
             bc = add_view(col.tobytes(), 34962)
             js["accessors"] += [
                 {"bufferView": bp, "componentType": 5126, "count": len(pos), "type": "VEC3",
                  "min": pos.min(0).tolist(), "max": pos.max(0).tolist()},
-                {"bufferView": bn, "componentType": 5126, "count": len(nrm), "type": "VEC3"},
+                {"bufferView": bn, "componentType": 5122, "normalized": True, "count": len(nrm), "type": "VEC3"},
                 {"bufferView": bi, "componentType": 5125 if ind.dtype == np.uint32 else 5123, "count": len(ind), "type": "SCALAR"}]
             a = len(js["accessors"])
-            js["accessors"].append({"bufferView": bc, "componentType": 5126, "count": len(col), "type": "VEC3"})
+            js["accessors"].append({"bufferView": bc, "componentType": 5121, "normalized": True, "count": len(col), "type": "VEC4"})
             prims.append({"attributes": {"POSITION": a - 3, "NORMAL": a - 2, "COLOR_0": a}, "indices": a - 1, "material": material(key)})
             tris += len(ind) // 3
         js["meshes"].append({"name": part.name, "primitives": prims})
@@ -464,3 +471,105 @@ Part.sweep = _sweep
 # per-part vertex colour: fn(position, normal) -> (r, g, b) multiplier
 def _set_vcol(self, fn): self.vcol = fn
 Part.set_vcol = _set_vcol
+
+
+# =================== trimmed surfaces ===================
+
+def round_poly(pts, r, n=5):
+    """Round the corners of a convex 2-D polygon."""
+    out = []; m = len(pts)
+    for i in range(m):
+        p = np.array(pts[i], float); a = np.array(pts[i - 1], float) - p; b = np.array(pts[(i + 1) % m], float) - p
+        la, lb = np.linalg.norm(a), np.linalg.norm(b); d = min(r, la * 0.45, lb * 0.45)
+        A, B = p + a / la * d, p + b / lb * d
+        for k in range(n + 1):
+            t = k / n; out.append(tuple((1 - t) ** 2 * A + 2 * t * (1 - t) * p + t * t * B))
+    return out
+
+
+def _ccw(poly):
+    a = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
+    return poly if a > 0 else poly[::-1]
+
+
+PROJ = {   # projection of a point, and which way a face must look to be cut by it
+    "side": (lambda p: (p[2], p[1]), lambda n: abs(n[0]) > 0.35),
+    "top": (lambda p: (p[0], p[2]), lambda n: n[1] > 0.35),
+    "front": (lambda p: (p[0], p[1]), lambda n: n[2] > 0.22),
+    "rear": (lambda p: (p[0], p[1]), lambda n: n[2] < -0.5),
+}
+
+
+def _split(poly, a, b, pr):
+    """Split a convex polygon of 6-vectors by the line a->b: (left, right)."""
+    L, Rr = [], []; n = len(poly)
+    d = []
+    for v in poly:
+        q = pr(v); d.append((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]))
+    for i in range(n):
+        j = (i + 1) % n
+        if d[i] >= 0: L.append(poly[i])
+        if d[i] <= 0: Rr.append(poly[i])
+        if d[i] * d[j] < 0:
+            t = d[i] / (d[i] - d[j]); m = poly[i] + (poly[j] - poly[i]) * t
+            L.append(m); Rr.append(m)
+    return (L if len(L) > 2 else None), (Rr if len(Rr) > 2 else None)
+
+
+def _panel(self, rows, key, regions=(), out=None, offset=0.0, flip=False):
+    """Skin a grid with exact normals, cutting `regions` out of it.
+    A region is (view, convex polygon, key or None): the part of the surface
+    inside the polygon gets that material, or is removed. Edges come out
+    clean however coarse the grid is."""
+    G = np.array(rows, float)
+    du = np.gradient(G, axis=0); dv = np.gradient(G, axis=1)
+    N = np.cross(du, dv); l = np.linalg.norm(N, axis=2, keepdims=True)
+    N = np.where(l > 1e-10, N / np.maximum(l, 1e-10), 0)
+    for i in range(N.shape[0]):                      # collapsed cells borrow a neighbour's normal
+        for j in range(N.shape[1]):
+            if not N[i, j].any():
+                for k in range(1, max(N.shape)):
+                    c = [N[a, b] for a, b in ((min(i + k, N.shape[0] - 1), j), (max(i - k, 0), j), (i, min(j + k, N.shape[1] - 1)), (i, max(j - k, 0))) if N[a, b].any()]
+                    if c: N[i, j] = c[0]; break
+    if sum(np.dot(N[i, j], out(G[i, j])) for i in range(N.shape[0]) for j in range(N.shape[1])) < 0: N = -N
+    G = G + N * offset
+    regs = [(PROJ[v][0], PROJ[v][1], _ccw(list(p)), k) for v, p, k in regions]
+    boxes = [(min(q[0] for q in p), max(q[0] for q in p), min(q[1] for q in p), max(q[1] for q in p)) for _, _, p, _ in regs]
+    if not hasattr(self, "vn"): self.vn = {}
+    sgn = -1.0 if flip else 1.0; ids = {}
+    def vid(v):
+        k = tuple(np.round(v, 5))
+        if k not in ids:
+            n = v[3:] / max(np.linalg.norm(v[3:]), 1e-9) * sgn
+            ids[k] = self._v(v[:3]); self.vn[ids[k]] = n
+        return ids[k]
+    def emit(poly, k_):
+        if k_ is None: return
+        w = [vid(v) for v in poly]; w = [a for i, a in enumerate(w) if a != w[i - 1]]
+        nm = sum(v[3:] for v in poly) * sgn
+        for t in range(1, len(w) - 1):
+            a, b, c = (self.verts[i].co.v for i in (w[0], w[t], w[t + 1])); x = np.cross(b - a, c - a)
+            if np.linalg.norm(x) < 1e-9: continue
+            self._face((w[0], w[t], w[t + 1]) if np.dot(x, nm) > 0 else (w[0], w[t + 1], w[t]), k_)
+    for i in range(G.shape[0] - 1):
+        for j in range(G.shape[1] - 1):
+            pieces = [[np.concatenate([G[a, b], N[a, b]]) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]]
+            nm = sum(v[3:] for v in pieces[0]) / 4
+            for (pr, ok, W, k_), bb in zip(regs, boxes):
+                if not ok(nm): continue
+                nxt = []
+                for poly in pieces:
+                    q = [pr(v) for v in poly]
+                    if max(a[0] for a in q) < bb[0] or min(a[0] for a in q) > bb[1] or max(a[1] for a in q) < bb[2] or min(a[1] for a in q) > bb[3]:
+                        nxt.append(poly); continue
+                    rest, outs = poly, []
+                    for e in range(len(W)):
+                        if rest is None: break
+                        rest, o = _split(rest, W[e], W[(e + 1) % len(W)], pr)
+                        if o is not None: outs.append(o)
+                    if rest is None: nxt.append(poly)      # did not touch after all: keep it whole
+                    else: nxt += outs; emit(rest, k_)
+                pieces = nxt
+            for poly in pieces: emit(poly, key)
+
+Part.panel = _panel

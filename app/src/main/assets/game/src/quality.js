@@ -13,6 +13,7 @@ const PRESETS = {
     shadows: true, shadowSize: 4096, shadowExtent: 105, shadowRing: 2,
     treeRing: 3, grass: true, grassCount: 11000, grassRadius: 96, clutter: true,
     clouds: true, bloom: true, smaa: true, finish: true, sharpen: 0.55, headlights: true,
+    cinematic: true,            // AO, sun shafts, motion blur, soft contact shadows (desktop only)
     maxPixelRatio: 2, fogDensity: 0.000085, fov: 60
   },
   high: {
@@ -20,6 +21,7 @@ const PRESETS = {
     shadows: true, shadowSize: 3072, shadowExtent: 96, shadowRing: 2,
     treeRing: 3, grass: true, grassCount: 7000, grassRadius: 78, clutter: true,
     clouds: true, bloom: true, smaa: true, finish: true, sharpen: 0.45, headlights: true,
+    cinematic: true,
     maxPixelRatio: 2, fogDensity: 0.000105, fov: 62
   },
   med: {
@@ -125,6 +127,7 @@ function forPhone(q) {
      lights (every pixel paid for the three headlight cones); no fill light.
      The truck keeps its glossy paint. */
   q.simpleLighting = true;
+  q.cinematic = false;       // depth-based effects are desktop only
   q.ibl = false;
   q.headlights = false;
   q.softShadows = false;     // PCF instead of PCFSoft: a third of the taps
@@ -143,6 +146,7 @@ function forPhone(q) {
 function forIOS(q) {
   if (!IS_IOS) return q;
   q.isIOS = true;
+  q.cinematic = false;
   q.bloom = false;
   q.smaa = false;
   q.finish = false;
@@ -268,6 +272,10 @@ export class QualityGovernor {
     }
 
     const T = this.target || 60;            // 30 when the frame rate is capped
+    if (this.fps < T * 0.66 && composer && composer.lighten && composer.lighten()) {
+      this.cool = 1.5;          // one extra effect fewer; see if that is enough
+      return;
+    }
     if (this.fps < T * 0.66 && this.scale > floor && !this.notFillBound) {
       this.probe = { fps: this.fps, scale: this.scale };
       // the slower it is, the bigger the step

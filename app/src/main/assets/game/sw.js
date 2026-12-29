@@ -15,7 +15,7 @@
        when CACHE is bumped, and they are the bulk of the bytes.
 
    Bump CACHE on every deploy. */
-const CACHE = 'dune-runner-v34';
+const CACHE = 'dune-runner-v35';
 const ASSETS = [
   "./",
   "./index.html",
@@ -43,6 +43,12 @@ const ASSETS = [
   "./src/diag.js",
   "./src/world.js",
   "./src/updates.js",
+  "./src/cinematic.js",
+  "./src/softshadow.js",
+  "./libs/three/addons/postprocessing/GTAOPass.js",
+  "./libs/three/addons/shaders/GTAOShader.js",
+  "./libs/three/addons/shaders/PoissonDenoiseShader.js",
+  "./libs/three/addons/math/SimplexNoise.js",
   "./src/bench.js",
   "./src/privacy.js",
   "./privacy.html",
@@ -51,6 +57,7 @@ const ASSETS = [
   "./libs/three/addons/objects/Sky.js",
   "./libs/three/addons/loaders/GLTFLoader.js",
   "./models/pickup6x6.glb",
+  "./models/pickup6x6-lite.glb",
   "./textures/sand.jpg",
   "./textures/sand_n.jpg",
   "./textures/grass.jpg",

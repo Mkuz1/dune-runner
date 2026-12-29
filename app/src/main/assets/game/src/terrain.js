@@ -240,6 +240,10 @@ function makeTerrainMaterial(tex) {
       .replace('#include <roughnessmap_fragment>', `
         float roughnessFactor = 1.0;
         roughnessFactor = mix( roughnessFactor, 0.84, sp.b );
+        #ifndef TERRAIN_LITE
+          // wind-packed crust is a little smoother than loose ground
+          roughnessFactor -= ( macro - 0.5 ) * 0.22;
+        #endif
         roughnessFactor = mix( roughnessFactor, mix( 0.94, 0.82, rutW ), sp.a );
         roughnessFactor *= ( 1.0 - wetF * 0.55 );
         roughnessFactor = mix( roughnessFactor, 0.42, snow );`)
@@ -270,6 +274,17 @@ function makeTerrainMaterial(tex) {
             ( texture2D( nRock,  uvD ).xyz * 2.0 - 1.0 ) * sp.b +
             ( texture2D( nDirt,  uvR * 4.0 ).xyz * 2.0 - 1.0 ) * sp.a );
         mapN = normalize( mapN + fineN * near * 0.8 );
+        /* Procedural wind ripples on open sand: long crests across the wind,
+           bent and broken up by noise so no two patches match. Added as a
+           slope, so they catch the sun like the real thing. */
+        float rip = ( 1.0 - smoothstep( 18.0, 70.0, length( vViewPosition ) ) ) * sp.g * ( 1.0 - wetF ) * ( 1.0 - beachW );
+        if ( rip > 0.01 ) {
+          vec4 rn = texture2D( tMacro, vWPos.xz * 0.021 );
+          float ph = dot( vWPos.xz, vec2( 0.83, 0.56 ) ) * 11.0 + rn.g * 26.0 + texture2D( tMacro, vWPos.xz * 0.11 ).g * 5.0;
+          float amp = smoothstep( 0.35, 0.65, rn.r ) * 0.30;
+          mapN.xy += vec2( 0.83, 0.56 ) * cos( ph ) * amp * rip;
+          mapN = normalize( mapN );
+        }
         #endif
         mapN.xy *= normalScale * nFade;
         normal = normalize( tbn * mapN );
