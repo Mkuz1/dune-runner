@@ -247,6 +247,7 @@ class Game {
   }
 
   start() {
+    this.env.loadPhotoSky();
     bootEl.classList.add('gone');
     this.hud.show();
     this.audio.start();

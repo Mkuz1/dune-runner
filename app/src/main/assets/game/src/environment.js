@@ -179,6 +179,10 @@ function clampSky(mat, gain = 1) {
   mat.needsUpdate = true;
 }
 
+/* matches the photo's brightness to the calculated sky's on a white, upward
+   surface at mid-morning, so switching between them is not a jump */
+const PHOTO_SKY_GAIN = 2.6;
+
 export class Environment {
   constructor(scene, renderer, quality) {
     installAerialPerspective();
@@ -513,7 +517,53 @@ export class Environment {
     }
   }
 
+  /** Desktop High/Ultra: light the day from a photographed sky.
+      textures/sky_day.hdr is "Kloofendal 48d Partly Cloudy (Pure Sky)" from
+      Poly Haven, CC0. Loaded after the game has started; if it is missing
+      (offline) the calculated sky simply stays. */
+  async loadPhotoSky() {
+    if (!this.q.cinematic || this.photo) return;
+    try {
+      const { RGBELoader } = await import('../libs/three/addons/loaders/RGBELoader.js');
+      const tex = await new RGBELoader().setDataType(THREE.FloatType).loadAsync('./textures/sky_day.hdr');
+      const { data, width: W, height: H } = tex.image;
+      let best = 0, bx = 0;
+      for (let i = 0; i < W * H; i++) {
+        const l = data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2];
+        if (l > best) { best = l; bx = i % W; }
+      }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        // the game has its own sun: keep the photo's glare, not its disc
+        const m = Math.max(data[i], data[i + 1], data[i + 2]);
+        if (m > 3) for (let c = 0; c < 3; c++) data[i + c] *= 3 / m;
+        // below the horizon: light bounced off sand
+        const g = smoothstep(0.50, 0.53, (y + 0.5) / H);
+        if (g > 0) {
+          data[i]     += (0.34 - data[i]) * g;
+          data[i + 1] += (0.28 - data[i + 1]) * g;
+          data[i + 2] += (0.19 - data[i + 2]) * g;
+        }
+      }
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.needsUpdate = true;
+      this.photo = this.pmrem.fromEquirectangular(tex);
+      // azimuth of the photo's sun, as atan2(z, x) in three's equirect layout
+      this.photoSun = ((bx + 0.5) / W - 0.5) * Math.PI * 2;
+      tex.dispose();
+      this.lastEnvElev = -999;                 // use it on the next update
+    } catch (e) { console.warn('photo sky not loaded, keeping the calculated one', e); }
+  }
+
   refreshEnv() {
+    if (this.photo && this.sunDir.y > 0.30) {
+      this.scene.environment = this.photo.texture;
+      this.scene.environmentIntensity = PHOTO_SKY_GAIN;
+      // turn the photo so its bright side is where the sun is
+      this.scene.environmentRotation.y = this.photoSun - Math.atan2(this.sunDir.z, this.sunDir.x);
+      return;
+    }
+    this.scene.environmentRotation.y = 0;
     if (this.q && this.q.ibl === false) return;     // mobile: no reflection probe
     const eu = this.envSky.material.uniforms;
     const su = this.sky.material.uniforms;
