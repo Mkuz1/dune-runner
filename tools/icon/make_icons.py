@@ -3,7 +3,7 @@
     python3 -I tools/icon/make_icons.py
 
 The source art arrives as a rounded square on white. Each platform cuts its
-own shape (iOS squircle, Android masks, maskable web icons), so first the
+own shape (Android masks, maskable web icons), so first the
 white corners are filled in from the neighbouring sky and sand to get a
 full-bleed square, then every size is cut from that.
 """
@@ -15,7 +15,6 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'tools', 'icon', 'source.jpg')
 GAME = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'game', 'icons')
 RES = os.path.join(ROOT, 'app', 'src', 'main', 'res')
-IOS = os.path.join(ROOT, 'ios', 'DuneRunner', 'Assets.xcassets', 'AppIcon.appiconset', 'AppIcon-1024.png')
 
 
 def full_bleed():
@@ -113,9 +112,6 @@ def padded(img, size, art):
 def main():
     sq = full_bleed()
     sq.save(os.path.join(ROOT, 'tools', 'icon', 'full-bleed.png'))
-
-    # iOS: opaque full-bleed square, the system rounds it
-    sq.resize((1024, 1024), Image.LANCZOS).save(IOS)
 
     # web
     for n in (1024, 512, 192):

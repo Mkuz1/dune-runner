@@ -1,16 +1,17 @@
 # Dune Runner
 
-Open-world off-road driving and flight game — one game, three targets:
+Open-world off-road driving and flight game — one game, two targets:
 
 | Target | Where | Output |
 |---|---|---|
 | Website | `app/src/main/assets/game/` | static files for Cloudflare Pages |
 | Android | this Gradle project | `.apk` / `.aab` |
-| iPhone & iPad | `ios/` (Xcode) | `.ipa` — see `ios/README.md` |
+
+The iPhone app is a separate Unity project: [dune-runner-ios](https://github.com/Mkuz1/dune-runner-ios) (private).
 
 **Downloads:** every push to `main` is built by GitHub Actions
 (`.github/workflows/build.yml`) and published under **Releases ▸ Latest build**:
-the Android APK, the iOS IPA and the web zip. Tag a commit `v1.1` (etc.) to
+the Android APK and the web zip. Tag a commit `v1.1` (etc.) to
 make a permanent release. Add the Cloudflare secrets described at the top of
 the workflow and the website redeploys on every push too.
 
@@ -24,9 +25,6 @@ apps, every 30 minutes on the website):
   and hands it to the system installer. Updates install over the old copy
   because CI signs every build with the same key (`dune-runner-release.jks`,
   git-ignored — back it up; without it installed copies can't be updated).
-- **iPhone / iPad** can't install apps itself, so it offers *Install with
-  AltStore / SideStore* when either is installed, or downloads the `.ipa` and
-  opens the share sheet (Save to Files, AirDrop to the Mac running Sideloadly).
 - **Website** shows a *new version available* bar with an *Update now* button
   that reloads into the new build (`src/updates.js`).
 
@@ -37,8 +35,8 @@ says *Development build*.
 The releases repo must be **public** (the apps read it without logging in)
 and needs a deploy key with write access whose private half is the
 `RELEASES_DEPLOY_KEY` secret. To publish somewhere else, set the repository
-variable `RELEASES_REPO` and change the URL in `Updater.java`,
-`Updater.swift` and `src/updates.js`.
+variable `RELEASES_REPO` and change the URL in `Updater.java`
+and `src/updates.js`.
 
 Versions come from the workflow run number (`versionCode` = run + 10,
 `versionName` = 1.2.run). One-time setup of the CI secrets: `./set-ci-secrets.sh`.

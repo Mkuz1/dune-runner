@@ -131,7 +131,7 @@ test.describe('F13 update feed', () => {
     const v = await (await request.get(base + 'version.json')).json();
     expect(Number.isInteger(v.versionCode)).toBe(true);
     expect(v.versionName).toMatch(/^\d+\.\d+\.\d+$/);
-    for (const [url, size] of [[v.apk, v.apkSize], [v.ipa, v.ipaSize]]) {
+    for (const [url, size] of [[v.apk, v.apkSize]]) {
       const r = await request.head(url);
       expect(r.status(), url).toBe(200);
       expect(Number(r.headers()['content-length'])).toBe(size);

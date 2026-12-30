@@ -1,27 +1,31 @@
 # Dune Runner: project status
 
-_Source of truth for this app's claude.ai chat. As of 2026-12-18._
+_Source of truth for this app's claude.ai chat. As of 2026-12-30._
 
-Open-world off-road driving and flight game: one game, three targets (web, Android, iPhone/iPad).
+Open-world off-road driving and flight game: one game, two targets (web, Android). The iPhone app is a separate Unity project.
 
 ## Current state
 
 | | |
 |---|---|
-| Version | **1.2.41** (versionCode 51, commit 2af5fa0, 2026-11-26) |
-| Platforms | Web, Android APK, iPhone/iPad IPA |
-| Downloads | Public repo **Mkuz1/dune-runner-release** (`DuneRunner.apk`, `DuneRunner.ipa`, `version.json` read by the in-app updater) |
+| Version | **1.2.46** (versionCode 56, commit 4f40fe0, 2026-12-29) |
+| Platforms | Web, Android APK |
+| Downloads | Public repo **Mkuz1/dune-runner-release** (`DuneRunner.apk`, `version.json` read by the in-app updater) |
 | Website | **https://dunerunner.pages.dev**; the site IS the game folder `app/src/main/assets/game` |
+| iPhone app | **The Unity version**, private repo **Mkuz1/dune-runner-ios** (decided 2026-12-30). The old WebView iPhone app is retired and no longer built from here |
 | App Store / Play | Not live (Play Store graphics are in the repo, PR #1) |
 
 ## Rules specific to this app
 
-- **Every push to `main` builds and ships a new APK/IPA** (`build.yml`) and players get an update prompt. Ask Mohamad before merging site-only changes. For a docs-only commit such as this file, put `[skip ci]` in the commit message.
+- **Every push to `main` builds and ships a new APK and the website** (`build.yml`) and players get an update prompt. Ask Mohamad before merging site-only changes. For a docs-only commit such as this file, put `[skip ci]` in the commit message.
 
 ## Recent changes
 
-- 2026-12-29: **New truck model** built from Mohamad's five-view reference sheet and spec (on branch, not released yet): stacked twin headlights with amber strips, framed black grille, plate bumper with hoop, silver skid plate, tow mirrors, see-through cabin with seats, roof rack with LED bar, sport bar with orange boards, spare wheel, two jerry cans, new six-spoke wheels. Same size and axle positions, so handling is unchanged. Source: `tools/pickup6x6/headless/truck.py`. Phones, tablets and Low load a lighter copy, `models/pickup6x6-lite.glb`.
-- 2026-12-28: **Realism pass, computers only** (Mohamad's list; on branch, not released yet). High and Ultra on desktop: ambient occlusion, sun shafts, camera motion blur, shadows that soften with distance, light through leaves, wind ripples in sand, procedural relief and roughness on the truck, blown sand, dust lit by time of day, new colour grade; Ultra also mirrors the land in the sea. If a computer is slow the game drops these one by one before lowering resolution. Phones, tablets and iPhones keep their light renderer. New files `src/cinematic.js`, `src/softshadow.js`. Daytime light and reflections come from a photographed HDRI sky (`textures/sky_day.hdr`, Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0, 1.4 MB, loaded after start on those settings only).
+- 2026-12-30: Privacy page now covers the new iPhone app (no internet, saved on device), for its App Store listing. On branch, not released yet.
+- 2026-12-30: **Old iPhone app retired** (Mohamad: discard it and use the Unity one; on branch, not released yet). Removed `ios/`, the iOS build job, the IPA from releases and from the update feed (installed old copies then stop offering updates), and the iPhone mentions in the site text. The website still plays in iPhone browsers. IPAs in past releases (up to 1.2.46) are left in place.
+- 2026-12-30: **Decision: the Unity version becomes the iPhone app** (Mohamad). Unity 6 (URP), project folder `UnityPhone`, worked on in the Mac chat "Dune Runner Unreal Engine port"; the Unreal trial was dropped. iPhone first, then iPad and Mac, no Android from Unity. It has the 6x6 with a cockpit view, the desert areas, Metro Coast city, Frost Peak and an F-35 jet. The Mac chat reports 356 checks passed on the Mac before the last colour changes; the new Frost Peak is not yet built for or measured on an iPhone.
+- 2026-12-29: **New truck model** built from Mohamad's five-view reference sheet and spec (released in 1.2.46): stacked twin headlights with amber strips, framed black grille, plate bumper with hoop, silver skid plate, tow mirrors, see-through cabin with seats, roof rack with LED bar, sport bar with orange boards, spare wheel, two jerry cans, new six-spoke wheels. Same size and axle positions, so handling is unchanged. Source: `tools/pickup6x6/headless/truck.py`. Phones, tablets and Low load a lighter copy, `models/pickup6x6-lite.glb`.
+- 2026-12-28: **Realism pass, computers only** (Mohamad's list; released in 1.2.46). High and Ultra on desktop: ambient occlusion, sun shafts, camera motion blur, shadows that soften with distance, light through leaves, wind ripples in sand, procedural relief and roughness on the truck, blown sand, dust lit by time of day, new colour grade; Ultra also mirrors the land in the sea. If a computer is slow the game drops these one by one before lowering resolution. Phones, tablets and iPhones keep their light renderer. New files `src/cinematic.js`, `src/softshadow.js`. Daytime light and reflections come from a photographed HDRI sky (`textures/sky_day.hdr`, Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0, 1.4 MB, loaded after start on those settings only).
 - 2026-12-19: **Better game controller support** (Mohamad: add the proposed features). Already there: RT/LT drive and brake, left stick steer, A climb, B handbrake, RB turbo, X fly, Y camera, Start recover. New: A or Start presses START ENGINE, the D-pad drives like the arrow keys, LB comes down in flight, the right stick looks around the truck, and the start screen lists the controller buttons.
 - 2026-12-19: **Software-graphics warning fits the device** (smoke-test fix, Mohamad: fix the shortcomings). When WebGL runs in software, Android still gets "Update Android System WebView and Chrome"; computers and iPhones now get "Turn on hardware acceleration in your browser settings or update your graphics driver, then reload the page" instead of Android advice. `src/main.js` only.
 - 2026-12-18: **Store listings refreshed for reach** (Mohamad: every listing should show all features in a catchy way with better store SEO). Google Play: title "Dune Runner: Off-Road 6x6", text says 6x6 (it still said 4x4), Arabic and French listings. All text in `store/listing-refresh.json`.
@@ -38,6 +42,9 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 ## Open items
 
 - Google Play submission if wanted.
+- Unity iPhone app: private repo **Mkuz1/dune-runner-ios** created 2026-12-30; the project still has to be uploaded to it from the Mac.
+- Unity iPhone app: the F-35 model's licence is non-commercial (CC BY-NC-SA 4.0, as noted in the Mac chat); replace it before any paid release.
+- Unity iPhone app: decide its App Store name and bundle id.
 
 ## Rules for every MK app (decided in the MK APPS project)
 
@@ -50,4 +57,4 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 - **Mohamad merges pull requests himself** (Claude Code's auto mode on the Mac blocks `gh pr merge`).
 
 ---
-_Last updated 2026-11-27. Update this file with every change to the app._
+_Last updated 2026-12-30. Update this file with every change to the app._

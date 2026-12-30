@@ -6,8 +6,8 @@
    (Android versionName, iOS CFBundleShortVersionString, the website),
    so the start screen always says which build is running.
 
-   Update checks: the Android and iOS apps do their own natively
-   (Updater.java / Updater.swift), because only native code can download
+   Update checks: the Android app does its own natively
+   (Updater.java), because only native code can download
    and install a new build. The website checks here, against the same
    version.json those apps read, and offers a one-tap reload.
 ------------------------------------------------------------------ */
