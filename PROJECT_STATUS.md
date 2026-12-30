@@ -2,25 +2,26 @@
 
 _Source of truth for this app's claude.ai chat. As of 2026-12-30._
 
-Open-world off-road driving and flight game: one game, three targets (web, Android, iPhone/iPad).
+Open-world off-road driving and flight game: one game, two targets (web, Android). The iPhone app is a separate Unity project.
 
 ## Current state
 
 | | |
 |---|---|
 | Version | **1.2.46** (versionCode 56, commit 4f40fe0, 2026-12-29) |
-| Platforms | Web, Android APK, iPhone/iPad IPA |
-| Downloads | Public repo **Mkuz1/dune-runner-release** (`DuneRunner.apk`, `DuneRunner.ipa`, `version.json` read by the in-app updater) |
+| Platforms | Web, Android APK |
+| Downloads | Public repo **Mkuz1/dune-runner-release** (`DuneRunner.apk`, `version.json` read by the in-app updater) |
 | Website | **https://dunerunner.pages.dev**; the site IS the game folder `app/src/main/assets/game` |
-| iPhone app (new) | **The Unity version** is the official iPhone app from now on (decided 2026-12-30). In development on the Mac, not in this repo yet; this repo still builds the current web, Android and iPhone game |
+| iPhone app | **The Unity version**, private repo **Mkuz1/dune-runner-ios** (decided 2026-12-30). The old WebView iPhone app is retired and no longer built from here |
 | App Store / Play | Not live (Play Store graphics are in the repo, PR #1) |
 
 ## Rules specific to this app
 
-- **Every push to `main` builds and ships a new APK/IPA** (`build.yml`) and players get an update prompt. Ask Mohamad before merging site-only changes. For a docs-only commit such as this file, put `[skip ci]` in the commit message.
+- **Every push to `main` builds and ships a new APK and the website** (`build.yml`) and players get an update prompt. Ask Mohamad before merging site-only changes. For a docs-only commit such as this file, put `[skip ci]` in the commit message.
 
 ## Recent changes
 
+- 2026-12-30: **Old iPhone app retired** (Mohamad: discard it and use the Unity one; on branch, not released yet). Removed `ios/`, the iOS build job, the IPA from releases and from the update feed (installed old copies then stop offering updates), and the iPhone mentions in the site text. The website still plays in iPhone browsers. IPAs in past releases (up to 1.2.46) are left in place.
 - 2026-12-30: **Decision: the Unity version becomes the iPhone app** (Mohamad). Unity 6 (URP), project folder `UnityPhone`, worked on in the Mac chat "Dune Runner Unreal Engine port"; the Unreal trial was dropped. iPhone first, then iPad and Mac, no Android from Unity. It has the 6x6 with a cockpit view, the desert areas, Metro Coast city, Frost Peak and an F-35 jet. The Mac chat reports 356 checks passed on the Mac before the last colour changes; the new Frost Peak is not yet built for or measured on an iPhone.
 - 2026-12-29: **New truck model** built from Mohamad's five-view reference sheet and spec (released in 1.2.46): stacked twin headlights with amber strips, framed black grille, plate bumper with hoop, silver skid plate, tow mirrors, see-through cabin with seats, roof rack with LED bar, sport bar with orange boards, spare wheel, two jerry cans, new six-spoke wheels. Same size and axle positions, so handling is unchanged. Source: `tools/pickup6x6/headless/truck.py`. Phones, tablets and Low load a lighter copy, `models/pickup6x6-lite.glb`.
 - 2026-12-28: **Realism pass, computers only** (Mohamad's list; released in 1.2.46). High and Ultra on desktop: ambient occlusion, sun shafts, camera motion blur, shadows that soften with distance, light through leaves, wind ripples in sand, procedural relief and roughness on the truck, blown sand, dust lit by time of day, new colour grade; Ultra also mirrors the land in the sea. If a computer is slow the game drops these one by one before lowering resolution. Phones, tablets and iPhones keep their light renderer. New files `src/cinematic.js`, `src/softshadow.js`. Daytime light and reflections come from a photographed HDRI sky (`textures/sky_day.hdr`, Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0, 1.4 MB, loaded after start on those settings only).
@@ -42,7 +43,7 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 - Google Play submission if wanted.
 - Unity iPhone app: private repo **Mkuz1/dune-runner-ios** created 2026-12-30; the project still has to be uploaded to it from the Mac.
 - Unity iPhone app: the F-35 model's licence is non-commercial (CC BY-NC-SA 4.0, as noted in the Mac chat); replace it before any paid release.
-- Unity iPhone app: decide its App Store name and bundle id, and when it replaces the iPhone build made from this repo.
+- Unity iPhone app: decide its App Store name and bundle id.
 
 ## Rules for every MK app (decided in the MK APPS project)
 

@@ -29,7 +29,6 @@ dune-runner-web/
 xcuserdata/
 DerivedData/
 *.xcuserstate
-ios/build/
 /dist
 releases_deploy_key
 releases_deploy_key.pub

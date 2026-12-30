@@ -1,5 +1,6 @@
-# Builds Dune Runner for Android and iOS on every push, publishes the files
+# Builds Dune Runner for Android and the web on every push, publishes the files
 # as a GitHub Release, and (optionally) deploys the web build to Cloudflare.
+# The iPhone app is a separate Unity project: Mkuz1/dune-runner-ios.
 #
 #   push to main  ->  "latest" pre-release, replaced each time
 #   push a tag v* ->  a permanent release named after the tag
@@ -10,16 +11,16 @@
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID -> deploy the website
 #   RELEASES_DEPLOY_KEY      -> SSH key with write access to the public repo
 #                               <owner>/dune-runner-release; pushes
-#                               to main publish the signed APK + IPA there with
+#                               to main publish the signed APK there with
 #                               the version.json the in-app updater reads
 # Optional repository variable:
 #   CF_PAGES_PROJECT         -> Cloudflare Pages project name (default: dunerunner)
 #   RELEASES_REPO            -> where updates are published (default:
 #                               <owner>/dune-runner-release). The apps and the
 #                               website read version.json from Mkuz1/dune-runner-release
-#                               (Updater.java, Updater.swift, src/updates.js).
+#                               (Updater.java, src/updates.js).
 #
-# Versions: versionCode / CFBundleVersion = run number + 10, versionName =
+# Versions: versionCode = run number + 10, versionName =
 # 1.2.<run number>, so every build is newer than the one before it.
 # Without them everything still builds; the release APK is just unsigned and
 # the website step is skipped.
@@ -93,36 +94,6 @@ jobs:
           path: out/*
           retention-days: 3
 
-  ios:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Stamp the version into the game
-        run: |
-          printf '{ "versionName": "1.2.%s", "versionCode": %s }\n' "$GITHUB_RUN_NUMBER" "$((GITHUB_RUN_NUMBER + 10))" \
-            > app/src/main/assets/game/build.json
-          cat app/src/main/assets/game/build.json
-      - name: Build (unsigned)
-        run: |
-          xcodebuild -project ios/DuneRunner.xcodeproj -target DuneRunner \
-            -configuration Release -sdk iphoneos \
-            SYMROOT="$PWD/build" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            CURRENT_PROJECT_VERSION=$((GITHUB_RUN_NUMBER + 10)) MARKETING_VERSION="1.2.$GITHUB_RUN_NUMBER" \
-            build
-      - name: Package .ipa
-        run: |
-          mkdir -p Payload out
-          cp -R build/Release-iphoneos/DuneRunner.app Payload/
-          test -f Payload/DuneRunner.app/game/index.html   # the game really is inside
-          zip -qry out/DuneRunner-unsigned.ipa Payload
-          ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          path: out/*
-          retention-days: 3
-
   web:
     runs-on: ubuntu-latest
     env:
@@ -151,7 +122,7 @@ jobs:
   # The in-app updater's source: a public repo holding only the latest build.
   # Each run replaces its single commit, so the repo never grows.
   publish-updates:
-    needs: [android, ios, web]
+    needs: [android, web]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
@@ -173,7 +144,6 @@ jobs:
           fi
           mkdir site
           cp dist/DuneRunner-release.apk site/DuneRunner.apk
-          cp dist/DuneRunner-unsigned.ipa site/DuneRunner.ipa
           python3 - <<'PY'
           import json, os, datetime
           run = int(os.environ['GITHUB_RUN_NUMBER'])
@@ -186,7 +156,7 @@ jobs:
             'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'notes': notes[0][:200] if notes else '',
             'apk': base + 'DuneRunner.apk', 'apkSize': os.path.getsize('site/DuneRunner.apk'),
-            'ipa': base + 'DuneRunner.ipa', 'ipaSize': os.path.getsize('site/DuneRunner.ipa'),
+            # no 'ipa' here on purpose: without it the retired iPhone app stops offering updates
           }
           json.dump(v, open('site/version.json', 'w'), indent=2)
           open('site/README.md', 'w').write(f"""# Dune Runner — latest build
@@ -194,7 +164,6 @@ jobs:
           **Version {v['versionName']}** (build {v['versionCode']}, {v['date'][:10]})
 
           - [DuneRunner.apk]({v['apk']}) — Android. Installed copies update themselves from inside the app.
-          - [DuneRunner.ipa]({v['ipa']}) — iPhone / iPad, unsigned: install with AltStore, SideStore or Sideloadly.
 
           `version.json` is what the apps read to find out an update exists.
           """)
@@ -211,7 +180,7 @@ jobs:
           git push -f "git@github.com:$RELEASES_REPO.git" main
 
   release:
-    needs: [android, ios, web]
+    needs: [android, web]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -234,7 +203,6 @@ jobs:
           - DuneRunner-release.apk: Android sideload build with the in-app updater (signed).
           - DuneRunner-play.aab: Google Play bundle, no self-updater.
           - DuneRunner-debug.apk: developer build; does not update over the release APK.
-          - DuneRunner-unsigned.ipa: iPhone/iPad build. Install with AltStore, SideStore or Sideloadly (Apple ID), or Xcode.
           - DuneRunner-web.zip: the website build."
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             gh release create "$GITHUB_REF_NAME" dist/* --repo "$REPO" --title "Dune Runner $GITHUB_REF_NAME" --notes "$NOTES"
