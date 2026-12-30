@@ -40,7 +40,7 @@ Open-world off-road driving and flight game: one game, three targets (web, Andro
 ## Open items
 
 - Google Play submission if wanted.
-- Unity iPhone app: its source exists only on the Mac; it needs its own GitHub repo (see "Nothing local-only" below).
+- Unity iPhone app: private repo **Mkuz1/dune-runner-ios** created 2026-12-30; the project still has to be uploaded to it from the Mac.
 - Unity iPhone app: the F-35 model's licence is non-commercial (CC BY-NC-SA 4.0, as noted in the Mac chat); replace it before any paid release.
 - Unity iPhone app: decide its App Store name and bundle id, and when it replaces the iPhone build made from this repo.
 
